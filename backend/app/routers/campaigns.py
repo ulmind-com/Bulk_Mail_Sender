@@ -52,13 +52,25 @@ async def create_campaign(campaign: CampaignCreate, background_tasks: Background
         raise HTTPException(status_code=503, detail="Database not connected")
         
     recipient_query = {"status": "active"}
-    if campaign.target_type == "tags" and campaign.target_tags:
-        recipient_query["tags"] = {"$in": campaign.target_tags}
-    elif campaign.target_type == "selected" and campaign.recipient_ids:
-        obj_ids = [ObjectId(rid) for rid in campaign.recipient_ids if ObjectId.is_valid(rid)]
+    clean_single_email = (campaign.single_email or "").strip() if campaign.single_email else None
+
+    if campaign.target_type == "single":
+        if not clean_single_email or "@" not in clean_single_email:
+            raise HTTPException(status_code=400, detail="Please enter a valid single client email address.")
+        recipient_count = 1
+    elif campaign.target_type == "selected":
+        obj_ids = [ObjectId(rid) for rid in (campaign.recipient_ids or []) if ObjectId.is_valid(rid)]
+        if not obj_ids:
+            raise HTTPException(status_code=400, detail="Please select at least one client contact.")
         recipient_query["_id"] = {"$in": obj_ids}
-        
-    recipient_count = await db.contacts.count_documents(recipient_query)
+        recipient_count = await db.contacts.count_documents(recipient_query)
+    elif campaign.target_type == "tags":
+        if not campaign.target_tags:
+            raise HTTPException(status_code=400, detail="Please select a tag to filter clients.")
+        recipient_query["tags"] = {"$in": campaign.target_tags}
+        recipient_count = await db.contacts.count_documents(recipient_query)
+    else:
+        recipient_count = await db.contacts.count_documents(recipient_query)
     
     now = datetime.utcnow()
     doc = {
@@ -72,6 +84,7 @@ async def create_campaign(campaign: CampaignCreate, background_tasks: Background
         "target_type": campaign.target_type,
         "target_tags": campaign.target_tags,
         "recipient_ids": campaign.recipient_ids,
+        "single_email": clean_single_email,
         "status": "queued" if auto_send else "draft",
         "total_recipients": recipient_count,
         "sent_count": 0,

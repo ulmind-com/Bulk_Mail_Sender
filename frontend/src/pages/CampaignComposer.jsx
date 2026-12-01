@@ -218,9 +218,17 @@ export default function CampaignComposer({ onNavigate }) {
   // File Attachments State (for additional documents)
   const [attachments, setAttachments] = useState([]);
 
-  // Target Filter
+  // Custom Accent Upload (Auto BG Remove)
+  const [customAccentUrl, setCustomAccentUrl] = useState('');
+  const [uploadingAccent, setUploadingAccent] = useState(false);
+
+  // Target Filter & Particular Client Selection
+  const [activeContacts, setActiveContacts] = useState([]);
   const [targetType, setTargetType] = useState('all');
   const [selectedTag, setSelectedTag] = useState('');
+  const [selectedRecipientIds, setSelectedRecipientIds] = useState([]);
+  const [contactSearchQuery, setContactSearchQuery] = useState('');
+  const [singleEmail, setSingleEmail] = useState('');
 
   // Preview Modal
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -244,7 +252,8 @@ export default function CampaignComposer({ onNavigate }) {
           api.get('/contacts/tags'),
           api.get('/settings')
         ]);
-        setContactsCount(contactsRes.data.length);
+        setActiveContacts(contactsRes.data || []);
+        setContactsCount((contactsRes.data || []).length);
         setAvailableTags(tagsRes.data);
         setSettings(settingsRes.data);
         if (settingsRes.data.social_links) {
@@ -346,13 +355,43 @@ export default function CampaignComposer({ onNavigate }) {
       hero_banner_url: '',
       bg_color: '#7c1912',
       text_color: '#ffffff',
+      accent_type: 'diwali',
       accent_image_url: '/uploads/festival_assets/diwali_diyas.png',
       sign_off_name: '',
       buttons_title: 'এই পত্রটি আপনার পছন্দের ভাষায় পড়ুন',
       buttons: []
     });
+    setSelectedFestival('diwali');
+    setCustomAccentUrl('');
     setAttachments([]);
     toast.info('All fields cleared! Ready for your fresh content.');
+  };
+
+  // Upload custom accent image with automatic background removal
+  const handleCustomAccentUpload = async (file) => {
+    if (!file) return;
+    setUploadingAccent(true);
+    const formData = new FormData();
+    formData.append('file', file);
+    try {
+      const res = await api.post('/upload/accent', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      if (res.data && res.data.file_url) {
+        setSelectedFestival('custom');
+        setCustomAccentUrl(res.data.file_url);
+        setGraphicFlyer((prev) => ({
+          ...prev,
+          accent_type: 'custom',
+          accent_image_url: res.data.file_url,
+        }));
+        toast.success('Custom accent uploaded & background removed automatically!');
+      }
+    } catch (err) {
+      toast.error(err.message || 'Could not process custom accent image.');
+    } finally {
+      setUploadingAccent(false);
+    }
   };
 
   // Upload custom GD flyer banner
@@ -400,13 +439,18 @@ export default function CampaignComposer({ onNavigate }) {
     }
 
     const activePreset = FESTIVAL_ACCENTS.find(p => p.id === selectedFestival) || FESTIVAL_ACCENTS[0];
+    const resolvedAccentUrl =
+      selectedFestival === 'custom'
+        ? (customAccentUrl || graphicFlyer.accent_image_url || null)
+        : activePreset.assetUrl;
+
     const flyer = {
       enabled: true,
       hero_banner_url: heroUrl,
       bg_color: graphicFlyer.bg_color || '#7c1912',
       text_color: '#ffffff',
       accent_type: selectedFestival,
-      accent_image_url: activePreset.assetUrl,
+      accent_image_url: resolvedAccentUrl,
       sign_off_name: graphicFlyer.sign_off_name || '',
       buttons_title: 'এই পত্রটি আপনার পছন্দের ভাষায় পড়ুন',
       buttons: includeLanguages ? (graphicFlyer.buttons?.length > 0 ? graphicFlyer.buttons : DIWALI_LANGUAGES) : [],
@@ -451,18 +495,60 @@ export default function CampaignComposer({ onNavigate }) {
     }
   };
 
+  // Effective targeted recipient count
+  const getEffectiveTargetCount = () => {
+    if (targetType === 'single') {
+      return singleEmail.trim().includes('@') ? 1 : 0;
+    }
+    if (targetType === 'selected') {
+      return selectedRecipientIds.length;
+    }
+    if (targetType === 'tags') {
+      if (!selectedTag) return 0;
+      return activeContacts.filter((c) => Array.isArray(c.tags) && c.tags.includes(selectedTag)).length;
+    }
+    return contactsCount;
+  };
+
+  const effectiveTargetCount = getEffectiveTargetCount();
+
+  // Toggle selection of a single client contact
+  const toggleRecipientSelection = (contactId) => {
+    setSelectedRecipientIds((prev) =>
+      prev.includes(contactId) ? prev.filter((id) => id !== contactId) : [...prev, contactId]
+    );
+  };
+
   // Launch Bulk Campaign Blast
   const handleLaunchCampaign = async () => {
     if (!subject.trim()) {
       toast.error('Please enter an email subject.');
       return;
     }
-    if (contactsCount === 0) {
+    if (targetType === 'single') {
+      if (!singleEmail.trim() || !singleEmail.trim().includes('@')) {
+        toast.error('Please enter a valid single client email address.');
+        return;
+      }
+    } else if (targetType === 'selected') {
+      if (selectedRecipientIds.length === 0) {
+        toast.error('Please select at least one client from the directory.');
+        return;
+      }
+    } else if (targetType === 'tags') {
+      if (!selectedTag) {
+        toast.error('Please select a tag to target.');
+        return;
+      }
+    } else if (contactsCount === 0) {
       toast.error('You have 0 contacts in your directory. Please add or import client emails first.');
       return;
     }
 
-    const confirmMsg = `Are you sure you want to broadcast this email to ${contactsCount} client(s) now?`;
+    const confirmMsg =
+      effectiveTargetCount === 1
+        ? `Are you sure you want to send this email to 1 client now?`
+        : `Are you sure you want to broadcast this email to ${effectiveTargetCount} client(s) now?`;
     if (!window.confirm(confirmMsg)) return;
 
     const { flyer, cleanAttachments } = getEffectiveFlyerAndAttachments();
@@ -478,7 +564,9 @@ export default function CampaignComposer({ onNavigate }) {
         graphic_flyer: flyer,
         attachments: cleanAttachments,
         target_type: targetType,
-        target_tags: selectedTag ? [selectedTag] : []
+        target_tags: targetType === 'tags' && selectedTag ? [selectedTag] : [],
+        recipient_ids: targetType === 'selected' ? selectedRecipientIds : [],
+        single_email: targetType === 'single' ? singleEmail.trim() : null,
       });
       setActiveCampaignId(res.data.id);
       toast.success('Campaign broadcast launched in background!');
@@ -583,7 +671,7 @@ export default function CampaignComposer({ onNavigate }) {
           <button
             type="button"
             onClick={handleLaunchCampaign}
-            disabled={isSending || contactsCount === 0}
+            disabled={isSending || effectiveTargetCount === 0}
             className="inline-flex items-center gap-2 px-5 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-md shadow-blue-500/25 transition-all transform active:scale-95 disabled:opacity-50"
           >
             {isSending ? (
@@ -594,7 +682,7 @@ export default function CampaignComposer({ onNavigate }) {
             ) : (
               <>
                 <Send className="w-4 h-4" />
-                <span>Dispatch Bulk Blast</span>
+                <span>{effectiveTargetCount === 1 ? 'Send to Selected Client' : 'Dispatch Bulk Blast'}</span>
               </>
             )}
           </button>
@@ -688,6 +776,8 @@ export default function CampaignComposer({ onNavigate }) {
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                 >
                   <option value="all">All Active Contacts ({contactsCount} clients)</option>
+                  <option value="selected">Particular Client(s) from Directory ({selectedRecipientIds.length} selected)</option>
+                  <option value="single">Single Client (Enter Email Directly)</option>
                   <option value="tags">Filter by Tag</option>
                 </select>
               </div>
@@ -709,7 +799,119 @@ export default function CampaignComposer({ onNavigate }) {
                   </select>
                 </div>
               )}
+
+              {targetType === 'single' && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Single Client Email Address <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="email"
+                    value={singleEmail}
+                    onChange={(e) => setSingleEmail(e.target.value)}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm text-slate-800 font-mono focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                  />
+                </div>
+              )}
             </div>
+
+            {/* Particular Client Picker from Directory */}
+            {targetType === 'selected' && (
+              <div className="pt-2 border-t border-slate-100 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="text-xs font-semibold text-slate-700">
+                    Choose Client(s) ({selectedRecipientIds.length} of {activeContacts.length} selected)
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedRecipientIds(activeContacts.map((c) => c.id))}
+                      className="text-[11px] font-semibold text-blue-600 hover:underline"
+                    >
+                      Select All
+                    </button>
+                    <span className="text-slate-300">•</span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedRecipientIds([])}
+                      className="text-[11px] font-semibold text-slate-500 hover:underline"
+                    >
+                      Clear
+                    </button>
+                  </div>
+                </div>
+
+                <input
+                  type="text"
+                  value={contactSearchQuery}
+                  onChange={(e) => setContactSearchQuery(e.target.value)}
+                  aria-label="Filter clients"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                />
+
+                <div className="max-h-48 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100 bg-slate-50/40">
+                  {activeContacts.filter((c) => {
+                    const q = contactSearchQuery.trim().toLowerCase();
+                    if (!q) return true;
+                    return (
+                      (c.email || '').toLowerCase().includes(q) ||
+                      (c.name || '').toLowerCase().includes(q) ||
+                      (c.company || '').toLowerCase().includes(q)
+                    );
+                  }).length === 0 ? (
+                    <div className="p-4 text-center text-xs text-slate-400">
+                      No matching clients found.
+                    </div>
+                  ) : (
+                    activeContacts
+                      .filter((c) => {
+                        const q = contactSearchQuery.trim().toLowerCase();
+                        if (!q) return true;
+                        return (
+                          (c.email || '').toLowerCase().includes(q) ||
+                          (c.name || '').toLowerCase().includes(q) ||
+                          (c.company || '').toLowerCase().includes(q)
+                        );
+                      })
+                      .map((c) => {
+                        const isChecked = selectedRecipientIds.includes(c.id);
+                        return (
+                          <label
+                            key={c.id}
+                            className={`flex items-center justify-between gap-3 px-3 py-2 cursor-pointer transition-colors ${
+                              isChecked ? 'bg-blue-50/80' : 'hover:bg-white'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <input
+                                type="checkbox"
+                                checked={isChecked}
+                                onChange={() => toggleRecipientSelection(c.id)}
+                                className="w-4 h-4 rounded text-blue-600 border-slate-300 focus:ring-blue-500 shrink-0"
+                              />
+                              <div className="min-w-0">
+                                <div className="text-xs font-mono font-semibold text-slate-800 truncate">
+                                  {c.email}
+                                </div>
+                                {(c.name || c.company) && (
+                                  <div className="text-[11px] text-slate-500 truncate">
+                                    {[c.name, c.company].filter(Boolean).join(' • ')}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                            {Array.isArray(c.tags) && c.tags.length > 0 && (
+                              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 shrink-0">
+                                {c.tags[0]}
+                              </span>
+                            )}
+                          </label>
+                        );
+                      })
+                  )}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Section 2: Upload Graphic Design (GD Flyer) - 2nd PDF Theme */}
@@ -885,8 +1087,8 @@ export default function CampaignComposer({ onNavigate }) {
                   )}
                 </div>
 
-                {/* Festival Grid Selector */}
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                {/* Festival Grid Selector + Custom Accent Upload */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
                   {FESTIVAL_ACCENTS.map((item) => {
                     const isSelected = selectedFestival === item.id;
                     return (
@@ -958,7 +1160,129 @@ export default function CampaignComposer({ onNavigate }) {
                       </button>
                     );
                   })}
+
+                  {/* 6th Card: Custom User Accent Upload (Auto Background Removal) */}
+                  <div
+                    onClick={() => {
+                      setSelectedFestival('custom');
+                      setGraphicFlyer(prev => ({
+                        ...prev,
+                        accent_type: 'custom',
+                        accent_image_url: customAccentUrl || prev.accent_image_url
+                      }));
+                    }}
+                    className={`relative p-2.5 rounded-xl border text-left transition-all flex flex-col justify-between gap-2 cursor-pointer ${
+                      selectedFestival === 'custom'
+                        ? 'border-red-600 bg-red-50/80 ring-2 ring-red-500/20 shadow-sm'
+                        : 'border-dashed border-red-300 bg-white hover:border-red-500 hover:bg-red-50/30'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xl">🖼️</span>
+                      {selectedFestival === 'custom' && (
+                        <span className="w-4 h-4 rounded-full bg-red-600 text-white flex items-center justify-center text-[10px] font-bold">
+                          ✓
+                        </span>
+                      )}
+                    </div>
+
+                    {customAccentUrl ? (
+                      <div className="w-full h-14 rounded-lg bg-slate-900/90 flex items-center justify-center p-1 overflow-hidden border border-slate-700/30">
+                        <img
+                          src={customAccentUrl}
+                          alt="Custom Accent"
+                          className="max-h-12 w-auto object-contain drop-shadow"
+                        />
+                      </div>
+                    ) : (
+                      <label className="w-full h-14 rounded-lg bg-red-50/70 hover:bg-red-100/70 flex flex-col items-center justify-center text-[10px] text-red-700 font-bold border border-dashed border-red-300 cursor-pointer transition-colors text-center px-1">
+                        {uploadingAccent ? (
+                          <Loader2 className="w-4 h-4 animate-spin text-red-600" />
+                        ) : (
+                          <>
+                            <UploadCloud className="w-4 h-4 text-red-600 mb-0.5" />
+                            <span>Upload Image</span>
+                          </>
+                        )}
+                        <input
+                          type="file"
+                          accept="image/png, image/jpeg, image/jpg, image/webp, image/gif"
+                          className="hidden"
+                          onChange={(e) => e.target.files?.[0] && handleCustomAccentUpload(e.target.files[0])}
+                        />
+                      </label>
+                    )}
+
+                    <div>
+                      <div className="font-bold text-xs text-slate-800 leading-tight">
+                        Custom Accent
+                      </div>
+                      <div className="text-[10px] text-emerald-700 font-semibold mt-0.5 leading-snug">
+                        Auto BG Remove
+                      </div>
+                    </div>
+                  </div>
                 </div>
+
+                {/* Expanded Custom Accent Preview & Upload Controls when Custom Accent is active */}
+                {selectedFestival === 'custom' && (
+                  <div className="p-3.5 rounded-xl bg-white border border-red-200 shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div className="w-16 h-16 rounded-xl bg-slate-900 flex items-center justify-center p-1.5 border border-slate-700 shrink-0 overflow-hidden">
+                        {uploadingAccent ? (
+                          <Loader2 className="w-5 h-5 animate-spin text-amber-300" />
+                        ) : customAccentUrl ? (
+                          <img src={customAccentUrl} alt="Processed Accent" className="max-h-14 w-auto object-contain" />
+                        ) : (
+                          <UploadCloud className="w-6 h-6 text-slate-400" />
+                        )}
+                      </div>
+                      <div className="space-y-0.5">
+                        <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                          <span>Custom Accent Illustration</span>
+                          {customAccentUrl && !uploadingAccent && (
+                            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                              ✓ BG Removed (Transparent PNG)
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-slate-500">
+                          {uploadingAccent
+                            ? 'Removing background and generating transparent PNG...'
+                            : customAccentUrl
+                            ? 'Ready to embed cleanly centered in your email card.'
+                            : 'Upload any image (PNG, JPG, WEBP) — its background will be removed automatically.'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-lg shadow-xs transition-colors">
+                        <UploadCloud className="w-3.5 h-3.5" />
+                        <span>{customAccentUrl ? 'Change Image' : 'Upload Accent'}</span>
+                        <input
+                          type="file"
+                          accept="image/png, image/jpeg, image/jpg, image/webp, image/gif"
+                          className="hidden"
+                          onChange={(e) => e.target.files?.[0] && handleCustomAccentUpload(e.target.files[0])}
+                        />
+                      </label>
+                      {customAccentUrl && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCustomAccentUrl('');
+                            setGraphicFlyer(prev => ({ ...prev, accent_image_url: null }));
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-rose-600 hover:bg-rose-50 border border-rose-200 rounded-lg text-xs font-semibold transition-colors"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                          <span>Clear</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Sign-off & Language Options */}
@@ -1323,8 +1647,13 @@ export default function CampaignComposer({ onNavigate }) {
             <h4 className="font-bold text-slate-900 text-sm">Campaign Launch Checklist</h4>
             <ul className="space-y-3 text-xs text-slate-600">
               <li className="flex items-start gap-2.5">
-                <Check className={`w-4 h-4 mt-0.5 shrink-0 ${contactsCount > 0 ? 'text-emerald-500' : 'text-slate-300'}`} />
-                <span><strong>{contactsCount}</strong> active client email(s) in directory</span>
+                <Check className={`w-4 h-4 mt-0.5 shrink-0 ${effectiveTargetCount > 0 ? 'text-emerald-500' : 'text-slate-300'}`} />
+                <span>
+                  Target audience: <strong>{effectiveTargetCount}</strong> client(s)
+                  {targetType === 'single' && singleEmail.trim() && (
+                    <span className="block text-[11px] font-mono text-slate-500 truncate">{singleEmail.trim()}</span>
+                  )}
+                </span>
               </li>
               <li className="flex items-start gap-2.5">
                 <Check className={`w-4 h-4 mt-0.5 shrink-0 ${subject ? 'text-emerald-500' : 'text-slate-300'}`} />

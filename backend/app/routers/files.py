@@ -4,11 +4,14 @@ import uuid
 from typing import List
 from fastapi import APIRouter, UploadFile, File, HTTPException
 from app.models import FileAttachment
+from app.services.bg_remover import remove_background_auto
 
 router = APIRouter(prefix="/api/upload", tags=["Files"])
 
 UPLOAD_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "uploads")
+CUSTOM_ACCENT_DIR = os.path.join(UPLOAD_DIR, "custom_accents")
 os.makedirs(UPLOAD_DIR, exist_ok=True)
+os.makedirs(CUSTOM_ACCENT_DIR, exist_ok=True)
 
 @router.post("", response_model=List[FileAttachment])
 async def upload_files(files: List[UploadFile] = File(...)):
@@ -45,6 +48,57 @@ async def upload_files(files: List[UploadFile] = File(...)):
         ))
         
     return uploaded_attachments
+
+
+@router.post("/accent")
+async def upload_custom_accent(file: UploadFile = File(...)):
+    """
+    Uploads a custom accent image and automatically removes its background,
+    returning a transparent PNG URL ready to embed in the email template.
+    """
+    ext = os.path.splitext(file.filename or "")[1].lower()
+    if ext not in [".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"]:
+        raise HTTPException(
+            status_code=400,
+            detail="Please upload a valid image file (PNG, JPG, JPEG, WEBP, or GIF)."
+        )
+
+    unique_prefix = uuid.uuid4().hex[:10]
+    raw_tmp_path = os.path.join(CUSTOM_ACCENT_DIR, f"raw_{unique_prefix}{ext}")
+    clean_filename = f"accent_{unique_prefix}.png"
+    clean_path = os.path.join(CUSTOM_ACCENT_DIR, clean_filename)
+
+    try:
+        with open(raw_tmp_path, "wb") as buffer:
+            shutil.copyfileobj(file.file, buffer)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to store uploaded accent: {e}")
+    finally:
+        await file.close()
+
+    try:
+        meta = remove_background_auto(raw_tmp_path, clean_path)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Background removal failed: {e}")
+    finally:
+        if os.path.exists(raw_tmp_path):
+            try:
+                os.remove(raw_tmp_path)
+            except Exception:
+                pass
+
+    return {
+        "filename": clean_filename,
+        "original_name": file.filename,
+        "file_size": os.path.getsize(clean_path),
+        "file_url": f"/uploads/custom_accents/{clean_filename}",
+        "content_type": "image/png",
+        "bg_removed": meta.get("bg_removed", True),
+        "already_transparent": meta.get("already_transparent", False),
+        "width": meta.get("width"),
+        "height": meta.get("height"),
+    }
+
 
 @router.delete("/{filename}")
 async def delete_uploaded_file(filename: str):

@@ -86,9 +86,10 @@ class CampaignCreate(BaseModel):
     body_markdown: Optional[str] = ""
     graphic_flyer: Optional[GraphicFlyerConfig] = None
     attachments: List[FileAttachment] = []
-    target_type: str = "all"  # "all", "tags", "selected"
+    target_type: str = "all"  # "all", "tags", "selected", "single"
     target_tags: List[str] = []
     recipient_ids: List[str] = []
+    single_email: Optional[str] = None
 
 class CampaignResponse(BaseModel):
     id: str

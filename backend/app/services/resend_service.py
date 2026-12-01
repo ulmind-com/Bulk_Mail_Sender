@@ -321,17 +321,29 @@ async def process_campaign_blast(campaign_id: str):
         )
 
         # Gather target recipients
-        recipient_query = {"status": "active"}
         target_type = campaign.get("target_type", "all")
-        
-        if target_type == "tags" and campaign.get("target_tags"):
-            recipient_query["tags"] = {"$in": campaign["target_tags"]}
-        elif target_type == "selected" and campaign.get("recipient_ids"):
-            obj_ids = [ObjectId(rid) for rid in campaign["recipient_ids"] if ObjectId.is_valid(rid)]
-            recipient_query["_id"] = {"$in": obj_ids}
-            
-        cursor = db.contacts.find(recipient_query)
-        recipients = await cursor.to_list(length=10000)
+        recipients = []
+
+        if target_type == "single":
+            s_email = (campaign.get("single_email") or "").strip()
+            if s_email and "@" in s_email:
+                matched_contact = await db.contacts.find_one({"email": s_email})
+                recipients = [{
+                    "email": s_email,
+                    "name": (matched_contact or {}).get("name", "")
+                }]
+        elif target_type == "selected":
+            obj_ids = [ObjectId(rid) for rid in (campaign.get("recipient_ids") or []) if ObjectId.is_valid(rid)]
+            if obj_ids:
+                cursor = db.contacts.find({"status": "active", "_id": {"$in": obj_ids}})
+                recipients = await cursor.to_list(length=10000)
+        elif target_type == "tags":
+            if campaign.get("target_tags"):
+                cursor = db.contacts.find({"status": "active", "tags": {"$in": campaign["target_tags"]}})
+                recipients = await cursor.to_list(length=10000)
+        else:
+            cursor = db.contacts.find({"status": "active"})
+            recipients = await cursor.to_list(length=10000)
         
         total = len(recipients)
         await db.campaigns.update_one(

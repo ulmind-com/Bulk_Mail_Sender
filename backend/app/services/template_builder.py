@@ -421,6 +421,9 @@ def render_email_html(
         elif "diya" in raw_lower or "diwali" in raw_lower:
             acc_width = "220"
             acc_alt = "Diwali Diyas"
+        elif "custom_accent" in raw_lower:
+            acc_width = "220"
+            acc_alt = "Custom Festive Accent"
             
         accent_html = f"""
         <div style="text-align: center; margin: 32px 0 24px 0;">
