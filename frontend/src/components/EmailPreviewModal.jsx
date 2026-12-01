@@ -25,7 +25,7 @@ export default function EmailPreviewModal({ isOpen, onClose, html, subject, grap
   const [testEmail, setTestEmail] = useState('');
   const [sendingTest, setSendingTest] = useState(false);
   const [sandboxError, setSandboxError] = useState(null);
-  const [resendAccountEmail, setResendAccountEmail] = useState('samiran.samanta.dev@gmail.com');
+  const [resendAccountEmail, setResendAccountEmail] = useState('');
   const [currentHtml, setCurrentHtml] = useState(html);
   const [selectedLang, setSelectedLang] = useState('bn');
   const [translating, setTranslating] = useState(false);

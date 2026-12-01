@@ -559,7 +559,7 @@ export default function CampaignComposer({ onNavigate }) {
         title: (campaignTitle.trim() || subject.trim()),
         subject: subject.trim(),
         from_name: 'ULMIND',
-        from_email: settings?.default_from_email || 'ULMIND <noreply@samiransamanta.in>',
+        from_email: settings?.default_from_email || 'ULMIND <noreply@ulmind.com>',
         body_markdown: bodyMarkdown,
         graphic_flyer: flyer,
         attachments: cleanAttachments,
@@ -761,7 +761,7 @@ export default function CampaignComposer({ onNavigate }) {
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-800">
                 <span>Sender: <strong>ULMIND</strong></span>
                 <span className="text-emerald-400">•</span>
-                <span className="font-mono">{settings?.default_from_email?.match(/<([^>]+)>/)?.[1] || 'noreply@samiransamanta.in'}</span>
+                <span className="font-mono">{settings?.default_from_email?.match(/<([^>]+)>/)?.[1] || 'noreply@ulmind.com'}</span>
               </div>
             </div>
 
@@ -1671,7 +1671,7 @@ export default function CampaignComposer({ onNavigate }) {
               </li>
               <li className="flex items-start gap-2.5">
                 <Check className="w-4 h-4 mt-0.5 shrink-0 text-emerald-500" />
-                <span>Verified Domain: <strong>noreply@samiransamanta.in</strong></span>
+                <span>Verified Domain: <strong>noreply@ulmind.com</strong></span>
               </li>
             </ul>
 
@@ -1710,7 +1710,7 @@ export default function CampaignComposer({ onNavigate }) {
         graphicFlyer={getEffectiveFlyer()}
         attachments={getEffectiveAttachments()}
         fromName="ULMIND"
-        fromEmail={settings?.default_from_email || 'ULMIND <noreply@samiransamanta.in>'}
+        fromEmail={settings?.default_from_email || 'ULMIND <noreply@ulmind.com>'}
         bodyMarkdown={bodyMarkdown}
       />
     </div>

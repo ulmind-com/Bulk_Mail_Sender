@@ -250,7 +250,7 @@ async def view_campaign_in_language(
             "enabled": True,
             "title": "আমাদের সাথে যুক্ত থাকুন",
             "links": [
-                {"platform": "website", "label": "Website", "url": "https://samiransamanta.in"},
+                {"platform": "website", "label": "Website", "url": "https://ulmind.com"},
                 {"platform": "facebook", "label": "Facebook", "url": "https://facebook.com"},
                 {"platform": "instagram", "label": "Instagram", "url": "https://instagram.com"},
                 {"platform": "linkedin", "label": "LinkedIn", "url": "https://linkedin.com"}

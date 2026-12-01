@@ -296,7 +296,7 @@ async def send_single_email(
                 
             if response.status_code == 403 and "only send testing emails to your own email address" in err_msg:
                 raise RuntimeError(
-                    f"Resend Sandbox Restriction: While using 'onboarding@resend.dev', Resend only allows sending to your registered account email (samiran.samanta.dev@gmail.com). To send to {to_email} or other clients, either: 1) Verify a custom domain at resend.com/domains, OR 2) Switch to Gmail / SMTP in Settings!"
+                    f"Resend Sandbox Restriction: While using 'onboarding@resend.dev', Resend only allows sending to your registered Resend account email. To send to {to_email} or other clients, either: 1) Verify your custom domain at resend.com/domains, OR 2) Switch to Gmail / SMTP in Settings!"
                 )
                 
             raise RuntimeError(f"Resend API Error ({response.status_code}): {err_msg}")

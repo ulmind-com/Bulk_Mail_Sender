@@ -153,5 +153,5 @@ class SettingsResponse(BaseModel):
     smtp_port: Optional[int] = None
     smtp_user: Optional[str] = ""
     smtp_user_masked: Optional[str] = None
-    resend_account_email: Optional[str] = "samiran.samanta.dev@gmail.com"
+    resend_account_email: Optional[str] = None
     social_links: Optional[SocialLinks] = None

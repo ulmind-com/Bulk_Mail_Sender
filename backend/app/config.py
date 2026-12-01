@@ -9,7 +9,7 @@ class Settings:
     DATABASE_NAME: str = os.getenv("DATABASE_NAME", "bulk_mailer_db").strip()
     RESEND_API_KEY: str = os.getenv("RESEND_API_KEY", "").strip()
     DEFAULT_FROM_NAME: str = "ULMIND"
-    DEFAULT_FROM_EMAIL: str = os.getenv("DEFAULT_FROM_EMAIL", "ULMIND <noreply@samiransamanta.in>").strip()
+    DEFAULT_FROM_EMAIL: str = os.getenv("DEFAULT_FROM_EMAIL", "ULMIND <noreply@ulmind.com>").strip()
     PORT: int = int(os.getenv("PORT", "8000"))
     HOST: str = os.getenv("HOST", "0.0.0.0")
 

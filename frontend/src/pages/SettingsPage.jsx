@@ -268,7 +268,7 @@ export default function SettingsPage({ onSettingsUpdated }) {
                 <span>Important: Resend Free Tier Sending Policy</span>
               </div>
               <p className="leading-relaxed">
-                While sending from the default <code className="bg-amber-100 px-1 py-0.5 rounded font-mono font-semibold">onboarding@resend.dev</code>, Resend <strong>only permits</strong> sending to your registered account email: <code className="bg-amber-100 px-1 py-0.5 rounded font-mono font-bold text-amber-950">samiran.samanta.dev@gmail.com</code>.
+                While sending from <code className="bg-amber-100 px-1 py-0.5 rounded font-mono font-semibold">onboarding@resend.dev</code>, Resend only permits testing to your registered account email. Use your verified domain sender (<code className="bg-amber-100 px-1 py-0.5 rounded font-mono font-bold text-amber-950">noreply@ulmind.com</code>) to send to any client email.
               </p>
               <div className="pt-2 border-t border-amber-200/60 flex flex-wrap items-center justify-between gap-2">
                 <span className="font-semibold text-[11px]">To send emails to ANY client address without restrictions:</span>
@@ -312,7 +312,7 @@ export default function SettingsPage({ onSettingsUpdated }) {
                 <span className="font-bold text-slate-900">ULMIND</span>
                 <span className="text-slate-400">&bull;</span>
                 <code className="bg-slate-200/70 px-1.5 py-0.5 rounded font-mono text-[11px] text-slate-800">
-                  {settings?.default_from_email || 'ULMIND <noreply@samiransamanta.in>'}
+                  {settings?.default_from_email || 'ULMIND <noreply@ulmind.com>'}
                 </code>
               </div>
               <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-200">

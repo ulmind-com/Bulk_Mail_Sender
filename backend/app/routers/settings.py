@@ -62,7 +62,7 @@ async def get_settings_status():
         smtp_port=db_settings.get("smtp_port"),
         smtp_user=db_settings.get("smtp_user", "") or "",
         smtp_user_masked=mask_email(eff.get("smtp_user")),
-        resend_account_email="samiran.samanta.dev@gmail.com",
+        resend_account_email=None,
         social_links=db_settings.get("social_links")
     )
 
