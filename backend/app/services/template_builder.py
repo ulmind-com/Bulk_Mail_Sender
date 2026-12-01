@@ -4,6 +4,7 @@ import html
 import base64
 import logging
 from typing import Optional, List, Tuple
+from app.config import settings
 from app.models import FileAttachment, GraphicFlyerConfig
 from app.services.translation_service import LABEL_TO_LANG_CODE, SUPPORTED_LANGUAGES
 
@@ -298,8 +299,11 @@ def render_email_html(
     cid_map: Optional[dict] = None,
     campaign_id: Optional[str] = None,
     current_lang: Optional[str] = None,
-    public_base_url: str = "http://localhost:8000"
+    public_base_url: Optional[str] = None
 ) -> str:
+    if not public_base_url:
+        public_base_url = settings.PUBLIC_BASE_URL
+    public_base_url = str(public_base_url).rstrip("/")
     """
     Builds a pixel-perfect, responsive HTML email styled identically to the 2nd PDF
     (Gmail - Happy Diwali to You!.pdf):

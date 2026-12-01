@@ -1,7 +1,8 @@
 import axios from 'axios';
 
+const envBase = import.meta.env?.VITE_API_BASE_URL?.trim();
 const api = axios.create({
-  baseURL: '/api',
+  baseURL: envBase ? `${envBase.replace(/\/+$/, '')}/api` : '/api',
   headers: {
     'Content-Type': 'application/json',
   },

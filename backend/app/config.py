@@ -10,6 +10,7 @@ class Settings:
     RESEND_API_KEY: str = os.getenv("RESEND_API_KEY", "").strip()
     DEFAULT_FROM_NAME: str = "ULMIND"
     DEFAULT_FROM_EMAIL: str = os.getenv("DEFAULT_FROM_EMAIL", "ULMIND <noreply@ulmind.com>").strip()
+    PUBLIC_BASE_URL: str = (os.getenv("PUBLIC_BASE_URL") or os.getenv("RENDER_EXTERNAL_URL") or "http://localhost:8000").strip().rstrip("/")
     PORT: int = int(os.getenv("PORT", "8000"))
     HOST: str = os.getenv("HOST", "0.0.0.0")
 

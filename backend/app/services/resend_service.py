@@ -392,7 +392,8 @@ async def process_campaign_blast(campaign_id: str):
                 attachments=clean_attachments,
                 sender_name="ULMIND",
                 cid_map=cid_map,
-                campaign_id=str(campaign["_id"])
+                campaign_id=str(campaign["_id"]),
+                public_base_url=settings.PUBLIC_BASE_URL
             )
             
             try:
