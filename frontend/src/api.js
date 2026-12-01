@@ -1,12 +1,23 @@
 import axios from 'axios';
 
-const envBase = import.meta.env?.VITE_API_BASE_URL?.trim();
+const rawEnvBase = import.meta.env?.VITE_API_BASE_URL?.trim();
+export const BACKEND_ORIGIN = (
+  rawEnvBase || 'https://bulk-mail-sender-bi9v.onrender.com'
+).replace(/\/+$/, '');
+
+export const resolveBackendUrl = (urlOrPath) => {
+  if (!urlOrPath) return '';
+  const str = String(urlOrPath).trim();
+  if (/^(https?:|data:|blob:)/i.test(str)) return str;
+  return `${BACKEND_ORIGIN}${str.startsWith('/') ? str : `/${str}`}`;
+};
+
 const api = axios.create({
-  baseURL: envBase ? `${envBase.replace(/\/+$/, '')}/api` : '/api',
+  baseURL: `${BACKEND_ORIGIN}/api`,
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 30000,
+  timeout: 60000,
 });
 
 // Response interceptor for clear errors

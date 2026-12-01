@@ -9,12 +9,14 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': {
-        target: 'http://127.0.0.1:8000',
+        target: 'https://bulk-mail-sender-bi9v.onrender.com',
         changeOrigin: true,
+        secure: true,
       },
       '/uploads': {
-        target: 'http://127.0.0.1:8000',
+        target: 'https://bulk-mail-sender-bi9v.onrender.com',
         changeOrigin: true,
+        secure: true,
       }
     }
   }

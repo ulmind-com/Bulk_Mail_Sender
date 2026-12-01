@@ -17,3 +17,19 @@ services:
         sync: false
       - key: DEFAULT_FROM_EMAIL
         value: ULMIND <noreply@ulmind.com>
+      - key: PUBLIC_BASE_URL
+        value: https://bulk-mail-sender-bi9v.onrender.com
+
+  - type: web
+    name: ulmind-bulk-mail-frontend
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_BASE_URL
+        value: https://bulk-mail-sender-bi9v.onrender.com
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

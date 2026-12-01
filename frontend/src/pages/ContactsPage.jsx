@@ -15,7 +15,7 @@ import {
   X,
   Filter
 } from 'lucide-react';
-import api from '../api';
+import api, { BACKEND_ORIGIN } from '../api';
 import { useToast } from '../components/Toast';
 
 export default function ContactsPage({ onNavigate }) {
@@ -184,7 +184,7 @@ export default function ContactsPage({ onNavigate }) {
 
   // Export CSV
   const handleExportCSV = () => {
-    window.open('/api/contacts/export', '_blank');
+    window.open(`${BACKEND_ORIGIN}/api/contacts/export`, '_blank');
   };
 
   return (

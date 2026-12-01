@@ -27,7 +27,7 @@ import {
   Link2,
   Plus
 } from 'lucide-react';
-import api from '../api';
+import api, { resolveBackendUrl } from '../api';
 import FileUploadManager from '../components/FileUploadManager';
 import EmailPreviewModal from '../components/EmailPreviewModal';
 import { useToast } from '../components/Toast';
@@ -944,7 +944,7 @@ export default function CampaignComposer({ onNavigate }) {
                   <div className="rounded-2xl border-2 border-red-300 bg-white p-3 space-y-3 shadow-sm">
                     <div className="relative rounded-xl overflow-hidden bg-slate-900 max-h-60 flex justify-center items-center group">
                       <img
-                        src={graphicFlyer.hero_banner_url}
+                        src={resolveBackendUrl(graphicFlyer.hero_banner_url)}
                         alt="Uploaded Graphic Design"
                         className="object-contain max-h-60 w-full"
                       />
@@ -1123,7 +1123,7 @@ export default function CampaignComposer({ onNavigate }) {
                         {item.assetUrl ? (
                           <div className="w-full h-14 rounded-lg bg-slate-900/90 flex items-center justify-center p-1 overflow-hidden border border-slate-700/30">
                             <img
-                              src={item.assetUrl}
+                              src={resolveBackendUrl(item.assetUrl)}
                               alt={item.label}
                               className="max-h-12 w-auto object-contain drop-shadow"
                             />
@@ -1189,7 +1189,7 @@ export default function CampaignComposer({ onNavigate }) {
                     {customAccentUrl ? (
                       <div className="w-full h-14 rounded-lg bg-slate-900/90 flex items-center justify-center p-1 overflow-hidden border border-slate-700/30">
                         <img
-                          src={customAccentUrl}
+                          src={resolveBackendUrl(customAccentUrl)}
                           alt="Custom Accent"
                           className="max-h-12 w-auto object-contain drop-shadow"
                         />
@@ -1232,7 +1232,7 @@ export default function CampaignComposer({ onNavigate }) {
                         {uploadingAccent ? (
                           <Loader2 className="w-5 h-5 animate-spin text-amber-300" />
                         ) : customAccentUrl ? (
-                          <img src={customAccentUrl} alt="Processed Accent" className="max-h-14 w-auto object-contain" />
+                          <img src={resolveBackendUrl(customAccentUrl)} alt="Processed Accent" className="max-h-14 w-auto object-contain" />
                         ) : (
                           <UploadCloud className="w-6 h-6 text-slate-400" />
                         )}
@@ -1694,7 +1694,7 @@ export default function CampaignComposer({ onNavigate }) {
                 Top Hero Banner Preview
               </span>
               <div className="rounded-xl overflow-hidden border border-slate-200 shadow-inner max-h-48 bg-slate-900 flex items-center justify-center">
-                <img src={graphicFlyer.hero_banner_url} alt="Banner" className="w-full h-auto object-contain max-h-48" />
+                <img src={resolveBackendUrl(graphicFlyer.hero_banner_url)} alt="Banner" className="w-full h-auto object-contain max-h-48" />
               </div>
             </div>
           )}
