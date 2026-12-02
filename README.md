@@ -55,3 +55,10 @@ This automatically launches both the FastAPI backend (on port 8000) and the Reac
 ### 2. Live Links
 - **Frontend App:** [http://localhost:5173](http://localhost:5173)
 - **API Swagger Docs:** [http://localhost:8000/docs](http://localhost:8000/docs)
+
+### 3. Deploy Frontend to Cloudflare Pages (Terminal)
+```bash
+cd frontend
+npm run cf:login
+npm run cf:deploy
+```
