@@ -145,6 +145,7 @@ class SettingsResponse(BaseModel):
     default_from_email: str = ""
     default_from_name: str = ""
     mongodb_connected: bool
+    mongodb_error: Optional[str] = None
     database_name: str
     mongodb_cluster: Optional[str] = "cluster0.rxphxq0.mongodb.net"
     client_ip: Optional[str] = None

@@ -631,7 +631,8 @@ export default function SettingsPage({ onSettingsUpdated }) {
               <div className="space-y-1 text-xs">
                 <p className="font-bold text-amber-900">Why is MongoDB showing Offline?</p>
                 <p className="text-amber-800 leading-relaxed">
-                  MongoDB Atlas blocks TLS connections if your current IP address is not whitelisted in the Atlas <strong>Network Access</strong> list.
+                  {settings?.mongodb_error ||
+                    'Either MONGODB_URI is missing/placeholder on the backend host (e.g. Render Environment), or MongoDB Atlas Network Access does not allow the backend server IP.'}
                 </p>
               </div>
             </div>
@@ -639,28 +640,28 @@ export default function SettingsPage({ onSettingsUpdated }) {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 bg-white/90 rounded-lg border border-amber-200 text-xs">
               <div className="flex items-center gap-2">
                 <Globe className="w-4 h-4 text-slate-500" />
-                <span className="text-slate-600">Your Current Public IP:</span>
+                <span className="text-slate-600">{settings?.client_ip ? 'Backend IP:' : 'Recommended Atlas Rule:'}</span>
                 <span className="font-mono font-bold text-slate-900 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
-                  {settings?.client_ip || '223.184.139.111'}
+                  {settings?.client_ip || '0.0.0.0/0'}
                 </span>
               </div>
               <button
                 type="button"
-                onClick={() => handleCopyIp(settings?.client_ip || '223.184.139.111')}
+                onClick={() => handleCopyIp(settings?.client_ip || '0.0.0.0/0')}
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded border border-slate-300 transition-colors self-start sm:self-auto"
               >
                 {copiedIp ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5 text-slate-500" />}
-                <span>{copiedIp ? 'Copied!' : 'Copy IP'}</span>
+                <span>{copiedIp ? 'Copied!' : settings?.client_ip ? 'Copy IP' : 'Copy 0.0.0.0/0'}</span>
               </button>
             </div>
 
             <div className="text-[12px] text-amber-900 space-y-1.5 pl-1">
               <p className="font-semibold">Quick Fix (takes 30 seconds):</p>
               <ol className="list-decimal list-inside space-y-1 text-amber-800">
-                <li>Log in to <a href="https://cloud.mongodb.com" target="_blank" rel="noreferrer" className="text-blue-700 underline font-medium">cloud.mongodb.com</a> and open your project.</li>
-                <li>Go to <strong>Security &rarr; Network Access</strong> in the left sidebar.</li>
-                <li>Click <strong>Add IP Address</strong> &rarr; Select <strong>Allow Access from Anywhere (<code className="bg-amber-100 px-1 py-0.5 rounded">0.0.0.0/0</code>)</strong> (recommended so your IP never blocks again) or paste your IP.</li>
-                <li>Click <strong>Confirm</strong>, wait ~15 seconds, and click the <strong>Test & Reconnect</strong> button above.</li>
+                <li>In your backend host (<strong>Render &rarr; Environment</strong>), ensure real <code className="bg-amber-100 px-1 py-0.5 rounded">MONGODB_URI</code>, <code className="bg-amber-100 px-1 py-0.5 rounded">RESEND_API_KEY</code>, and <code className="bg-amber-100 px-1 py-0.5 rounded">DEFAULT_FROM_EMAIL</code> are set (no placeholders).</li>
+                <li>Log in to <a href="https://cloud.mongodb.com" target="_blank" rel="noreferrer" className="text-blue-700 underline font-medium">cloud.mongodb.com</a> &rarr; <strong>Security &rarr; Network Access</strong>.</li>
+                <li>Click <strong>Add IP Address</strong> &rarr; Select <strong>Allow Access from Anywhere (<code className="bg-amber-100 px-1 py-0.5 rounded">0.0.0.0/0</code>)</strong> (required for cloud hosts like Render).</li>
+                <li>Click <strong>Confirm</strong>, save Render env vars, and click <strong>Test &amp; Reconnect</strong> above.</li>
               </ol>
             </div>
           </div>

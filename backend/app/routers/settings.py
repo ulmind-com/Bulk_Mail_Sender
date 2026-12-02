@@ -8,8 +8,29 @@ from app.services.template_builder import render_email_html, prepare_flyer_and_a
 
 router = APIRouter(prefix="/api/settings", tags=["Settings"])
 
+def _is_placeholder_key(key: str) -> bool:
+    if not key:
+        return True
+    lowered = key.strip().lower()
+    return (
+        lowered.startswith("re_placeholder")
+        or "your_resend_api_key" in lowered
+        or "placeholder" in lowered
+        or "<" in lowered
+        or ">" in lowered
+    )
+
+def _extract_mongo_cluster() -> str:
+    uri = (settings.MONGODB_URI or "").strip()
+    if not uri or "<username>" in uri or "<password>" in uri:
+        return "Not configured"
+    match = re.search(r"@([^/?]+)", uri)
+    if match:
+        return match.group(1)
+    return "cluster0.rxphxq0.mongodb.net"
+
 def mask_key(key: str) -> str:
-    if not key or key.startswith("re_placeholder"):
+    if _is_placeholder_key(key):
         return ""
     if len(key) <= 8:
         return "********"
@@ -31,10 +52,10 @@ def mask_email(email_str: str) -> str:
 async def get_settings_status():
     eff = await get_effective_settings()
     api_key = eff["api_key"]
-    is_configured = bool(api_key and not api_key.startswith("re_placeholder"))
+    is_configured = not _is_placeholder_key(api_key)
     
-    # Check Mongo status with quick timeout so API never hangs
-    mongo_ok = await ping_mongo(timeout=1.5)
+    # Check Mongo status with enough budget for cloud-to-Atlas TLS handshakes
+    mongo_ok = await ping_mongo(timeout=4.5)
     
     # Read explicitly saved UI values from DB (remain blank unless saved by user)
     db = await get_db()
@@ -54,9 +75,10 @@ async def get_settings_status():
         default_from_email=eff["from_email"],
         default_from_name="ULMIND",
         mongodb_connected=mongo_ok,
+        mongodb_error=None if mongo_ok else (db_instance.last_error or "Could not connect to MongoDB Atlas."),
         database_name=settings.DATABASE_NAME,
-        mongodb_cluster="cluster0.rxphxq0.mongodb.net",
-        client_ip="223.184.139.111",
+        mongodb_cluster=_extract_mongo_cluster(),
+        client_ip=None,
         smtp_configured=smtp_configured,
         smtp_host=db_settings.get("smtp_host", "") or "",
         smtp_port=db_settings.get("smtp_port"),
@@ -68,12 +90,13 @@ async def get_settings_status():
 
 @router.post("/check-mongo")
 async def check_mongo_connection():
-    ok = await ping_mongo(timeout=3.0)
+    ok = await ping_mongo(timeout=8.0)
+    err = db_instance.last_error or "Connection failed: Verify MONGODB_URI and allow 0.0.0.0/0 in MongoDB Atlas Network Access."
     return {
         "connected": ok,
-        "cluster": "cluster0.rxphxq0.mongodb.net",
-        "client_ip": "223.184.139.111",
-        "message": "Connected successfully to MongoDB Atlas!" if ok else "Connection failed: Please whitelist IP 223.184.139.111 or 0.0.0.0/0 in MongoDB Atlas Network Access."
+        "cluster": _extract_mongo_cluster(),
+        "client_ip": None,
+        "message": "Connected successfully to MongoDB Atlas!" if ok else err
     }
 
 @router.post("")
