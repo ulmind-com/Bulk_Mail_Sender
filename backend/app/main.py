@@ -5,9 +5,8 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
-from app.database import connect_to_mongo, close_mongo_connection, ping_mongo, db_instance
+from app.database import connect_to_mongo, close_mongo_connection
 from app.routers import contacts, campaigns, settings as settings_router, stats, files, reader
-from app.routers.settings import _is_placeholder_key
 
 logging.basicConfig(
     level=logging.INFO,
@@ -56,17 +55,10 @@ app.include_router(reader.router)
 
 @app.get("/api/health")
 async def health_check():
-    mongo_ok = await ping_mongo(timeout=4.0)
-    resend_ok = not _is_placeholder_key(settings.RESEND_API_KEY)
-    overall = "healthy" if (mongo_ok and resend_ok) else "degraded"
     return {
-        "status": overall,
+        "status": "healthy",
         "service": "ULMIND",
-        "version": "1.0.0",
-        "database_connected": mongo_ok,
-        "database_error": None if mongo_ok else (db_instance.last_error or "Database unreachable"),
-        "resend_configured": resend_ok,
-        "default_from_email": settings.DEFAULT_FROM_EMAIL
+        "version": "1.0.0"
     }
 
 if __name__ == "__main__":

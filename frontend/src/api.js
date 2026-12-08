@@ -17,25 +17,13 @@ const api = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 90000,
+  timeout: 60000,
 });
 
-const RETRYABLE_STATUSES = new Set([502, 503, 504]);
-
-// Response interceptor for Render cold-start retries and clear errors
+// Response interceptor for clear errors
 api.interceptors.response.use(
   (response) => response,
-  async (error) => {
-    const config = error.config;
-    const isGet = (config?.method || '').toLowerCase() === 'get';
-    const isTransient = !error.response || RETRYABLE_STATUSES.has(error.response.status);
-
-    if (config && isGet && isTransient && (config._retryCount || 0) < 2) {
-      config._retryCount = (config._retryCount || 0) + 1;
-      await new Promise((resolve) => setTimeout(resolve, 2500));
-      return api(config);
-    }
-
+  (error) => {
     const message = error.response?.data?.detail || error.message || 'An error occurred';
     return Promise.reject(new Error(message));
   }

@@ -1,10 +1,9 @@
 import React from 'react';
 import { Mail, Database, KeyRound, Sparkles, Send } from 'lucide-react';
 
-export default function Navbar({ systemStatus, statusLoading, onNavigate }) {
-  const isChecking = statusLoading && !systemStatus;
-  const isMongoOk = Boolean(systemStatus?.mongodb_connected);
-  const isResendOk = Boolean(systemStatus?.resend_api_key_configured);
+export default function Navbar({ systemStatus, onNavigate }) {
+  const isMongoOk = systemStatus?.mongodb_connected;
+  const isResendOk = systemStatus?.resend_api_key_configured;
 
   return (
     <header className="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-slate-200">
@@ -36,9 +35,9 @@ export default function Navbar({ systemStatus, statusLoading, onNavigate }) {
             <Database className="w-3.5 h-3.5 text-slate-500" />
             <span className="hidden md:inline">Atlas DB:</span>
             <span className="flex items-center gap-1">
-              <span className={`w-2 h-2 rounded-full ${isChecking ? 'bg-blue-400 animate-ping' : isMongoOk ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'}`} />
-              <span className={isChecking ? 'text-slate-600 font-medium' : isMongoOk ? 'text-emerald-700 font-semibold' : 'text-rose-700'}>
-                {isChecking ? 'Checking...' : isMongoOk ? 'Connected' : 'Offline'}
+              <span className={`w-2 h-2 rounded-full ${isMongoOk ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'}`} />
+              <span className={isMongoOk ? 'text-emerald-700 font-semibold' : 'text-rose-700'}>
+                {isMongoOk ? 'Connected' : 'Offline'}
               </span>
             </span>
           </div>
@@ -47,14 +46,14 @@ export default function Navbar({ systemStatus, statusLoading, onNavigate }) {
           <div 
             onClick={() => onNavigate('settings')}
             className="cursor-pointer flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100/80 hover:bg-slate-200/80 transition-colors border border-slate-200/80 text-xs font-medium text-slate-700"
-            title="Resend API status (configured via backend Environment Variables)"
+            title="Resend API status (configured via backend .env)"
           >
             <KeyRound className="w-3.5 h-3.5 text-slate-500" />
             <span className="hidden md:inline">Resend:</span>
             <span className="flex items-center gap-1">
-              <span className={`w-2 h-2 rounded-full ${isChecking ? 'bg-blue-400 animate-ping' : isResendOk ? 'bg-emerald-500' : 'bg-amber-500 animate-ping'}`} />
-              <span className={isChecking ? 'text-slate-600 font-medium' : isResendOk ? 'text-emerald-700 font-semibold' : 'text-amber-700 font-semibold'}>
-                {isChecking ? 'Checking...' : isResendOk ? 'Ready' : 'Key Missing'}
+              <span className={`w-2 h-2 rounded-full ${isResendOk ? 'bg-emerald-500' : 'bg-amber-500 animate-ping'}`} />
+              <span className={isResendOk ? 'text-emerald-700 font-semibold' : 'text-amber-700 font-semibold'}>
+                {isResendOk ? 'Ready' : '.env Key Missing'}
               </span>
             </span>
           </div>
