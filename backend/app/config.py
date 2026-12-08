@@ -2,7 +2,12 @@ import os
 from dotenv import load_dotenv
 
 ENV_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), ".env")
-load_dotenv(ENV_PATH, override=True)
+RENDER_SECRET_ENV = "/etc/secrets/.env"
+
+if os.path.exists(ENV_PATH):
+    load_dotenv(ENV_PATH, override=True)
+elif os.path.exists(RENDER_SECRET_ENV):
+    load_dotenv(RENDER_SECRET_ENV, override=False)
 
 class Settings:
     MONGODB_URI: str = os.getenv("MONGODB_URI", "").strip()

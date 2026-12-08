@@ -13,13 +13,17 @@ import { LayoutDashboard, Users, Send, History, Settings } from 'lucide-react';
 function AppContent() {
   const [currentTab, setCurrentTab] = useState('dashboard');
   const [systemStatus, setSystemStatus] = useState(null);
+  const [statusLoading, setStatusLoading] = useState(true);
 
   const fetchSystemStatus = async () => {
     try {
+      setStatusLoading(true);
       const res = await api.get('/settings');
       setSystemStatus(res.data);
     } catch (err) {
       console.warn('Could not fetch settings status:', err);
+    } finally {
+      setStatusLoading(false);
     }
   };
 
@@ -32,6 +36,7 @@ function AppContent() {
       {/* Top Navigation */}
       <Navbar
         systemStatus={systemStatus}
+        statusLoading={statusLoading}
         onNavigate={(tab) => setCurrentTab(tab)}
       />
 

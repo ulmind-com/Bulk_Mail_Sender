@@ -284,12 +284,12 @@ export default function SettingsPage({ onSettingsUpdated }) {
               </div>
             </div>
 
-            {/* Resend Environment Key Status (Read-only, managed via backend .env) */}
+            {/* Resend Environment Key Status (Read-only, managed via backend Environment Variables) */}
             <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 rounded-xl bg-slate-50 border border-slate-200/80">
               <div className="flex items-center gap-2 text-xs text-slate-700">
                 <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
                 <span className="font-semibold">Resend API Key:</span>
-                <span className="text-slate-500">Managed via backend <code className="bg-slate-200/70 px-1.5 py-0.5 rounded font-mono text-[11px] text-slate-800">.env</code></span>
+                <span className="text-slate-500">Managed via backend <code className="bg-slate-200/70 px-1.5 py-0.5 rounded font-mono text-[11px] text-slate-800">Environment / .env</code></span>
               </div>
               {settings?.resend_api_key_configured ? (
                 <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
@@ -299,7 +299,7 @@ export default function SettingsPage({ onSettingsUpdated }) {
               ) : (
                 <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-700 bg-rose-50 px-2.5 py-1 rounded-full border border-rose-200">
                   <AlertCircle className="w-3.5 h-3.5 text-rose-600" />
-                  <span>RESEND_API_KEY missing in backend/.env</span>
+                  <span>RESEND_API_KEY missing or placeholder on backend</span>
                 </span>
               )}
             </div>
