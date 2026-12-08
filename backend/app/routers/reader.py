@@ -1,5 +1,6 @@
 import os
 import html
+import asyncio
 from typing import Optional
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse
@@ -10,8 +11,13 @@ from app.models import GraphicFlyerConfig, FileAttachment, PillButton
 from app.services.template_builder import render_email_html, prepare_flyer_and_assets, UPLOAD_DIR
 from app.services.translation_service import (
     SUPPORTED_LANGUAGES,
+    DEFAULT_BUTTONS_TITLE,
+    DEFAULT_SOCIAL_TITLE,
     translate_campaign_content,
     translate_sync,
+    translate_ui_or_custom_sync,
+    get_ui_text,
+    has_bengali_script,
     LANG_CODE_TO_LABEL
 )
 
@@ -57,6 +63,8 @@ def build_reader_page_wrapper(
 
     pills_html = "\n".join(lang_pills)
     safe_subject = html.escape(subject or "Letter Reader")
+    nav_lang_label = html.escape(get_ui_text("nav_language_label", current_lang))
+    print_btn_label = html.escape(get_ui_text("print_pdf_label", current_lang))
 
     return f"""<!DOCTYPE html>
 <html lang="{current_lang}">
@@ -193,13 +201,13 @@ def build_reader_page_wrapper(
     <div class="top-nav-bar">
         <div class="nav-inner">
             <div class="brand-title">
-                <span>🌐 Language / ভাষা পরিবর্তন করুন:</span>
+                <span>🌐 {nav_lang_label}</span>
             </div>
             <div class="lang-scroll-container">
                 {pills_html}
             </div>
             <div>
-                <button class="print-btn" onclick="window.print()">🖨️ Print / PDF</button>
+                <button class="print-btn" onclick="window.print()">🖨️ {print_btn_label}</button>
             </div>
         </div>
     </div>
@@ -271,13 +279,19 @@ async def view_campaign_in_language(
                 graphic_flyer_dict = campaign_doc["graphic_flyer"]
             attachments_list = [FileAttachment(**a) for a in campaign_doc.get("attachments", [])]
 
-    # Check or generate translation if lang != 'bn'
+    # Check or generate translation for selected language
     active_subject = subject
     active_body = body_markdown
     sign_off = graphic_flyer_dict.get("sign_off_name", "")
     active_sign_off = sign_off
+    orig_buttons_title = graphic_flyer_dict.get("buttons_title") or DEFAULT_BUTTONS_TITLE
+    social_dict = graphic_flyer_dict.get("social_links") if isinstance(graphic_flyer_dict.get("social_links"), dict) else {}
+    orig_social_title = (social_dict.get("title") if social_dict else None) or DEFAULT_SOCIAL_TITLE
+    active_buttons_title = orig_buttons_title
+    active_social_title = orig_social_title
 
-    if clean_lang not in ["bn", "auto", "original"]:
+    is_native_bn = clean_lang == "bn" and (has_bengali_script(body_markdown) or has_bengali_script(subject))
+    if clean_lang not in ["auto", "original"] and not is_native_bn:
         cached_trans = None
         if campaign_doc and "translations" in campaign_doc and clean_lang in campaign_doc["translations"]:
             cached_trans = campaign_doc["translations"][clean_lang]
@@ -286,17 +300,45 @@ async def view_campaign_in_language(
             active_subject = cached_trans.get("subject", subject)
             active_body = cached_trans.get("body_markdown", body_markdown)
             active_sign_off = cached_trans.get("sign_off_name", sign_off)
+            active_buttons_title = cached_trans.get("buttons_title")
+            active_social_title = cached_trans.get("social_title")
+
+            # Upgrade older cached entries that lack translated UI section titles
+            missing_updates = {}
+            if not active_buttons_title:
+                active_buttons_title = await asyncio.to_thread(
+                    translate_ui_or_custom_sync, orig_buttons_title, DEFAULT_BUTTONS_TITLE, "buttons_title", clean_lang
+                )
+                missing_updates[f"translations.{clean_lang}.buttons_title"] = active_buttons_title
+            if not active_social_title:
+                active_social_title = await asyncio.to_thread(
+                    translate_ui_or_custom_sync, orig_social_title, DEFAULT_SOCIAL_TITLE, "social_title", clean_lang
+                )
+                missing_updates[f"translations.{clean_lang}.social_title"] = active_social_title
+
+            if missing_updates and campaign_doc and db is not None:
+                try:
+                    await db.campaigns.update_one(
+                        {"_id": campaign_doc["_id"]},
+                        {"$set": missing_updates}
+                    )
+                except Exception:
+                    pass
         else:
             # Perform translation
             trans_res = await translate_campaign_content(
                 subject=subject,
                 body_markdown=body_markdown,
                 sign_off_name=sign_off,
-                target_lang=clean_lang
+                target_lang=clean_lang,
+                buttons_title=orig_buttons_title,
+                social_title=orig_social_title,
             )
             active_subject = trans_res["subject"]
             active_body = trans_res["body_markdown"]
             active_sign_off = trans_res["sign_off_name"]
+            active_buttons_title = trans_res.get("buttons_title") or orig_buttons_title
+            active_social_title = trans_res.get("social_title") or orig_social_title
 
             # Cache to DB asynchronously
             if campaign_doc and db is not None:
@@ -308,9 +350,12 @@ async def view_campaign_in_language(
                 except Exception:
                     pass
 
-    # Build flyer with translated sign-off and dynamic language URLs
+    # Build flyer with translated sign-off, section titles, and dynamic language URLs
     flyer_obj = GraphicFlyerConfig(**graphic_flyer_dict)
     flyer_obj.sign_off_name = active_sign_off
+    flyer_obj.buttons_title = active_buttons_title
+    if flyer_obj.social_links is not None:
+        flyer_obj.social_links.title = active_social_title
     
     # Assign working language links to buttons
     flyer_obj.buttons = [

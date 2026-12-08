@@ -6,7 +6,7 @@ import logging
 from typing import Optional, List, Tuple
 from app.config import settings
 from app.models import FileAttachment, GraphicFlyerConfig
-from app.services.translation_service import LABEL_TO_LANG_CODE, SUPPORTED_LANGUAGES
+from app.services.translation_service import LABEL_TO_LANG_CODE, SUPPORTED_LANGUAGES, get_ui_text
 
 logger = logging.getLogger("bulk_mailer.template")
 
@@ -622,18 +622,24 @@ def render_email_html(
                 <span style="font-size: 11px; color: rgba(255,255,255,0.7); margin-left: 6px;">({fsize})</span>
             </div>
             """)
+        att_label = html.escape(
+            get_ui_text("attached_docs" if len(attachments) > 1 else "attached_doc", current_lang or "en")
+        )
         attachments_card_html = f"""
         <div style="margin: 24px 0 16px 0; padding: 16px 18px; background: rgba(0,0,0,0.2); border-radius: 12px; border: 1px solid rgba(255,255,255,0.18);">
             <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: #fef08a; margin-bottom: 10px; letter-spacing: 0.5px;">
-                &#128206; {len(attachments)} Attached Document{'s' if len(attachments) > 1 else ''}
+                &#128206; {len(attachments)} {att_label}
             </div>
             {"".join(file_items_html)}
         </div>
         """
 
+    unsub_label = html.escape(get_ui_text("unsubscribe_text", current_lang or "en"))
+    doc_lang = html.escape((current_lang or "en").strip())
+
     # Assemble Full Document
     full_html = f"""<!DOCTYPE html>
-<html lang="en">
+<html lang="{doc_lang}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -686,9 +692,8 @@ def render_email_html(
                     <!-- FOOTER UNSUBSCRIBE (Clean & matching 2nd PDF) -->
                     <tr>
                         <td style="padding: 20px 24px; background-color: #5c120c; border-top: 1px solid rgba(255,255,255,0.1); font-size: 12px; color: rgba(255,255,255,0.7); text-align: center; line-height: 1.6;">
-                            <p style="margin: 0 0 4px 0;">This email was sent to <strong style="color: #ffffff;">{html.escape(recipient_email)}</strong></p>
                             <p style="margin: 0;">
-                                <a href="#" style="color: #fef08a; text-decoration: underline;">Click Here to unsubscribe from this newsletter.</a>
+                                <a href="#" style="color: #fef08a; text-decoration: underline;">{unsub_label}</a>
                             </p>
                         </td>
                     </tr>

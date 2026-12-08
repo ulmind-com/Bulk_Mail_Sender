@@ -7,7 +7,12 @@ from app.config import settings
 from app.models import CampaignCreate, CampaignResponse, FileAttachment, GraphicFlyerConfig
 from app.services.resend_service import process_campaign_blast
 from app.services.template_builder import render_email_html, prepare_flyer_and_assets
-from app.services.translation_service import translate_campaign_content
+from app.services.translation_service import (
+    translate_campaign_content,
+    DEFAULT_BUTTONS_TITLE,
+    DEFAULT_SOCIAL_TITLE,
+    has_bengali_script,
+)
 
 router = APIRouter(prefix="/api/campaigns", tags=["Campaigns"])
 
@@ -172,18 +177,31 @@ async def preview_campaign_html(payload: dict):
     # Check if a non-default language was requested for preview
     active_subject = subject
     active_body = body_markdown
-    if target_lang and target_lang not in ["bn", "auto", "original"]:
+    is_native_bn = target_lang == "bn" and (has_bengali_script(body_markdown) or has_bengali_script(subject))
+    if target_lang and target_lang not in ["auto", "original"] and not is_native_bn:
         sign_off = flyer.sign_off_name if flyer else ""
+        orig_buttons_title = (flyer.buttons_title if flyer else None) or DEFAULT_BUTTONS_TITLE
+        orig_social_title = (
+            (flyer.social_links.title if (flyer and flyer.social_links) else None)
+            or DEFAULT_SOCIAL_TITLE
+        )
         trans_res = await translate_campaign_content(
             subject=subject,
             body_markdown=body_markdown,
             sign_off_name=sign_off,
-            target_lang=target_lang
+            target_lang=target_lang,
+            buttons_title=orig_buttons_title,
+            social_title=orig_social_title,
         )
         active_subject = trans_res["subject"]
         active_body = trans_res["body_markdown"]
-        if flyer and trans_res.get("sign_off_name"):
-            flyer.sign_off_name = trans_res["sign_off_name"]
+        if flyer:
+            if trans_res.get("sign_off_name"):
+                flyer.sign_off_name = trans_res["sign_off_name"]
+            if trans_res.get("buttons_title"):
+                flyer.buttons_title = trans_res["buttons_title"]
+            if flyer.social_links and trans_res.get("social_title"):
+                flyer.social_links.title = trans_res["social_title"]
 
     # Prepare flyer with promoted image and clean attachments for preview
     ready_flyer, clean_att, preview_cid_map, _ = prepare_flyer_and_assets(
