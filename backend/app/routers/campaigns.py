@@ -109,6 +109,8 @@ async def create_campaign(campaign: CampaignCreate, background_tasks: Background
 @router.get("/{campaign_id}", response_model=CampaignResponse)
 async def get_campaign(campaign_id: str):
     db = await get_db()
+    if db is None:
+        raise HTTPException(status_code=503, detail="Database not connected")
     if not ObjectId.is_valid(campaign_id):
         raise HTTPException(status_code=400, detail="Invalid campaign ID")
         
@@ -120,6 +122,8 @@ async def get_campaign(campaign_id: str):
 @router.post("/{campaign_id}/send")
 async def trigger_campaign_send(campaign_id: str, background_tasks: BackgroundTasks):
     db = await get_db()
+    if db is None:
+        raise HTTPException(status_code=503, detail="Database not connected")
     if not ObjectId.is_valid(campaign_id):
         raise HTTPException(status_code=400, detail="Invalid campaign ID")
         
@@ -136,6 +140,8 @@ async def trigger_campaign_send(campaign_id: str, background_tasks: BackgroundTa
 @router.get("/{campaign_id}/logs")
 async def get_campaign_logs(campaign_id: str, limit: int = 200):
     db = await get_db()
+    if db is None:
+        raise HTTPException(status_code=503, detail="Database not connected")
     cursor = db.campaign_logs.find({"campaign_id": campaign_id}).sort("sent_at", -1).limit(limit)
     logs = await cursor.to_list(length=limit)
     
@@ -155,6 +161,8 @@ async def get_campaign_logs(campaign_id: str, limit: int = 200):
 @router.delete("/{campaign_id}")
 async def delete_campaign(campaign_id: str):
     db = await get_db()
+    if db is None:
+        raise HTTPException(status_code=503, detail="Database not connected")
     if not ObjectId.is_valid(campaign_id):
         raise HTTPException(status_code=400, detail="Invalid campaign ID")
         

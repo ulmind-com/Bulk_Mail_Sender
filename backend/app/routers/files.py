@@ -102,7 +102,10 @@ async def upload_custom_accent(file: UploadFile = File(...)):
 
 @router.delete("/{filename}")
 async def delete_uploaded_file(filename: str):
-    file_path = os.path.join(UPLOAD_DIR, filename)
+    safe_name = os.path.basename(filename)
+    if not safe_name or safe_name != filename or ".." in safe_name:
+        raise HTTPException(status_code=400, detail="Invalid filename")
+    file_path = os.path.join(UPLOAD_DIR, safe_name)
     if os.path.exists(file_path):
         try:
             os.remove(file_path)

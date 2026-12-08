@@ -189,6 +189,8 @@ async def bulk_import_contacts(payload: BulkContactImport):
 @router.put("/{contact_id}", response_model=ContactResponse)
 async def update_contact(contact_id: str, updates: ContactUpdate):
     db = await get_db()
+    if db is None:
+        raise HTTPException(status_code=503, detail="Database not connected")
     if not ObjectId.is_valid(contact_id):
         raise HTTPException(status_code=400, detail="Invalid contact ID format")
         
@@ -216,6 +218,8 @@ async def update_contact(contact_id: str, updates: ContactUpdate):
 @router.delete("/{contact_id}")
 async def delete_contact(contact_id: str):
     db = await get_db()
+    if db is None:
+        raise HTTPException(status_code=503, detail="Database not connected")
     if not ObjectId.is_valid(contact_id):
         raise HTTPException(status_code=400, detail="Invalid contact ID format")
         
@@ -231,6 +235,8 @@ async def batch_delete_contacts(payload: dict):
         raise HTTPException(status_code=400, detail="No contact IDs provided")
         
     db = await get_db()
+    if db is None:
+        raise HTTPException(status_code=503, detail="Database not connected")
     obj_ids = [ObjectId(i) for i in ids if ObjectId.is_valid(i)]
     res = await db.contacts.delete_many({"_id": {"$in": obj_ids}})
     return {"success": True, "deleted_count": res.deleted_count}
@@ -246,6 +252,8 @@ async def list_unique_tags():
 @router.get("/export")
 async def export_contacts_csv():
     db = await get_db()
+    if db is None:
+        raise HTTPException(status_code=503, detail="Database not connected")
     cursor = db.contacts.find({}).sort("created_at", -1)
     contacts = await cursor.to_list(length=100000)
     

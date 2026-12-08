@@ -237,9 +237,17 @@ async def send_single_email(
         return {"success": True, "id": f"smtp_{int(datetime.utcnow().timestamp())}"}
 
     # ------------------ PROVIDER: RESEND API ------------------
-    active_key = api_key or curr_settings["api_key"]
-    if not active_key or active_key.startswith("re_placeholder"):
-        raise ValueError("Resend API key is not configured. Please set RESEND_API_KEY in backend/.env.")
+    active_key = (api_key or curr_settings["api_key"] or "").strip()
+    lowered_key = active_key.lower()
+    if (
+        not active_key
+        or lowered_key.startswith("re_placeholder")
+        or "your_resend_api_key" in lowered_key
+        or "placeholder" in lowered_key
+        or "<" in lowered_key
+        or ">" in lowered_key
+    ):
+        raise ValueError("Resend API key is not configured. Please set RESEND_API_KEY in backend environment variables.")
     
     # Always use ULMIND as Sender Name and Resend verified email from .env
     raw_env_from = curr_settings["from_email"] or settings.DEFAULT_FROM_EMAIL
