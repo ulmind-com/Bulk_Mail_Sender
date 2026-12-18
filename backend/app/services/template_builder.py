@@ -6,7 +6,7 @@ import logging
 from typing import Optional, List, Tuple
 from app.config import settings
 from app.models import FileAttachment, GraphicFlyerConfig
-from app.services.translation_service import LABEL_TO_LANG_CODE, SUPPORTED_LANGUAGES, get_ui_text
+from app.services.translation_service import get_ui_text
 
 logger = logging.getLogger("bulk_mailer.template")
 
@@ -445,57 +445,7 @@ def render_email_html(
         </div>
         """
 
-    # ================== 4. PILL BUTTONS (Multi-Language Switcher) ==================
-    buttons_html = ""
-    flyer_buttons = get_val(graphic_flyer, "buttons", None)
-    if flyer_buttons and len(flyer_buttons) > 0:
-        pills = []
-        for btn in flyer_buttons:
-            raw_label = str(get_val(btn, "label", "") or "").strip()
-            if not raw_label:
-                continue
-            lbl = html.escape(raw_label)
-            # Find matching language code
-            lang_code = LABEL_TO_LANG_CODE.get(raw_label) or LABEL_TO_LANG_CODE.get(get_val(btn, "label"))
-            
-            btn_url = get_val(btn, "url") or "#"
-            if btn_url in ["#", "", None]:
-                target_code = lang_code or "en"
-                if campaign_id:
-                    btn_url = f"{public_base_url}/view/{campaign_id}?lang={target_code}"
-                else:
-                    btn_url = f"{public_base_url}/view/preview?lang={target_code}"
-                    
-            url_escaped = html.escape(btn_url)
-            is_active = bool(current_lang and lang_code and current_lang.lower() == lang_code.lower())
-            
-            if is_active:
-                pills.append(f"""
-                <a href="{url_escaped}" target="_blank" data-lang="{lang_code or ''}" style="display: inline-block; background-color: #fef08a; color: #7c1912; font-size: 12px; font-weight: 800; text-decoration: none; padding: 7px 14px; border-radius: 6px; margin: 4px 3px; box-shadow: 0 0 0 2px #ffffff, 0 2px 5px rgba(0,0,0,0.25);">
-                    ✓ {lbl}
-                </a>
-                """)
-            else:
-                pills.append(f"""
-                <a href="{url_escaped}" target="_blank" data-lang="{lang_code or ''}" style="display: inline-block; background-color: #ffffff; color: {bg_color}; font-size: 12px; font-weight: 700; text-decoration: none; padding: 7px 14px; border-radius: 6px; margin: 4px 3px; box-shadow: 0 1px 3px rgba(0,0,0,0.18);">
-                    {lbl}
-                </a>
-                """)
-        joined_pills = "".join(pills)
-        
-        btn_title = html.escape(get_val(graphic_flyer, "buttons_title", "এই পত্রটি আপনার পছন্দের ভাষায় পড়ুন") or "এই পত্রটি আপনার পছন্দের ভাষায় পড়ুন")
-        buttons_html = f"""
-        <div style="margin: 36px 0 24px 0; padding-top: 24px; border-top: 1px solid rgba(255,255,255,0.2); text-align: center;">
-            <div style="font-size: 15px; font-weight: 700; color: #fef08a; margin-bottom: 14px; font-family: 'Hind Siliguri', 'Segoe UI', sans-serif;">
-                {btn_title}
-            </div>
-            <div style="line-height: 2.2;">
-                {joined_pills}
-            </div>
-        </div>
-        """
-
-    # ================== 5. SOCIAL MEDIA & WEBSITE LINKS ==================
+    # ================== 4. SOCIAL MEDIA & WEBSITE LINKS ==================
     social_links_html = ""
     sl = getattr(graphic_flyer, "social_links", None)
     if sl and getattr(sl, "enabled", True):
@@ -634,7 +584,6 @@ def render_email_html(
         </div>
         """
 
-    unsub_label = html.escape(get_ui_text("unsubscribe_text", current_lang or "en"))
     doc_lang = html.escape((current_lang or "en").strip())
 
     # Assemble Full Document
@@ -678,23 +627,11 @@ def render_email_html(
                             <!-- Attached Documents (Non-images only) -->
                             {attachments_card_html}
                             
-                            <!-- Language / Quick Link Pills -->
-                            {buttons_html}
-                            
                             <!-- Social Media & Website Links -->
                             {social_links_html}
                             
                             <!-- Dual Bottom Cards (if any legacy cards present) -->
                             {footer_cards_html}
-                        </td>
-                    </tr>
-                    
-                    <!-- FOOTER UNSUBSCRIBE (Clean & matching 2nd PDF) -->
-                    <tr>
-                        <td style="padding: 20px 24px; background-color: #5c120c; border-top: 1px solid rgba(255,255,255,0.1); font-size: 12px; color: rgba(255,255,255,0.7); text-align: center; line-height: 1.6;">
-                            <p style="margin: 0;">
-                                <a href="#" style="color: #fef08a; text-decoration: underline;">{unsub_label}</a>
-                            </p>
                         </td>
                     </tr>
                 </table>

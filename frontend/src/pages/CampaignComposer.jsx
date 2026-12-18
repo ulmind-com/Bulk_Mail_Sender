@@ -32,39 +32,6 @@ import FileUploadManager from '../components/FileUploadManager';
 import EmailPreviewModal from '../components/EmailPreviewModal';
 import { useToast } from '../components/Toast';
 
-const DIWALI_LANGUAGES = [
-  { label: 'English', url: '#' },
-  { label: 'বাংলা', url: '#' },
-  { label: 'हिन्दी', url: '#' },
-  { label: 'ગુજરાતી', url: '#' },
-  { label: 'ଓଡ଼ିଆ', url: '#' },
-  { label: 'ਪੰਜਾਬੀ', url: '#' },
-  { label: 'தமிழ்', url: '#' },
-  { label: 'मराठी', url: '#' },
-  { label: 'తెలుగు', url: '#' },
-  { label: 'മലയാളം', url: '#' },
-  { label: 'অসমীয়া', url: '#' },
-  { label: 'ಕನ್ನಡ', url: '#' },
-  { label: 'اردو', url: '#' },
-  { label: 'মণিপুরী', url: '#' },
-  { label: 'नेपाली', url: '#' },
-];
-
-const DIWALI_FOOTER_CARDS = [
-  {
-    avatar_url: '/uploads/diwali_assets/card_avatar1.png',
-    title: 'প্রধানমন্ত্রীর সাথে যুক্ত হোন',
-    subtitle: 'সোশ্যাল মিডিয়া আপডেট',
-    url: 'https://pmindia.gov.in'
-  },
-  {
-    avatar_url: '/uploads/diwali_assets/card_avatar2.png',
-    title: 'সর্বশেষ আপডেটের জন্য মাইগভ ভিজিট করুন',
-    subtitle: 'mygov.in',
-    url: 'https://mygov.in'
-  }
-];
-
 const FESTIVAL_ACCENTS = [
   {
     id: 'diwali',
@@ -166,13 +133,12 @@ export default function CampaignComposer({ onNavigate }) {
     accent_type: 'diwali',
     accent_image_url: '/uploads/festival_assets/diwali_diyas.png',
     sign_off_name: '',
-    buttons_title: 'এই পত্রটি আপনার পছন্দের ভাষায় পড়ুন',
+    buttons_title: '',
     buttons: []
   });
 
   // Toggles for flyer elements
   const [includeDiyas, setIncludeDiyas] = useState(true);
-  const [includeLanguages, setIncludeLanguages] = useState(false);
   const [includeSocialLinks, setIncludeSocialLinks] = useState(true);
   const [socialLinks, setSocialLinks] = useState({
     enabled: true,
@@ -295,7 +261,6 @@ export default function CampaignComposer({ onNavigate }) {
     setCampaignTitle('Happy Diwali Festival Greetings');
     setSubject('Happy Diwali to You!');
     setIncludeDiyas(true);
-    setIncludeLanguages(true);
     setIncludeSocialLinks(true);
     setSocialLinks({
       enabled: true,
@@ -314,8 +279,8 @@ export default function CampaignComposer({ onNavigate }) {
       text_color: '#ffffff',
       accent_image_url: '/uploads/diwali_assets/diya_lamps.png',
       sign_off_name: 'আপনাদের,\nনরেন্দ্র মোদি',
-      buttons_title: 'এই পত্রটি আপনার পছন্দের ভাষায় পড়ুন',
-      buttons: DIWALI_LANGUAGES
+      buttons_title: '',
+      buttons: []
     });
     setBodyMarkdown(
 `আমার প্রিয় দেশবাসী,
@@ -343,7 +308,6 @@ export default function CampaignComposer({ onNavigate }) {
     setSubject('');
     setBodyMarkdown('');
     setIncludeDiyas(true);
-    setIncludeLanguages(false);
     setIncludeSocialLinks(true);
     setSocialLinks({
       enabled: true,
@@ -358,7 +322,7 @@ export default function CampaignComposer({ onNavigate }) {
       accent_type: 'diwali',
       accent_image_url: '/uploads/festival_assets/diwali_diyas.png',
       sign_off_name: '',
-      buttons_title: 'এই পত্রটি আপনার পছন্দের ভাষায় পড়ুন',
+      buttons_title: '',
       buttons: []
     });
     setSelectedFestival('diwali');
@@ -452,8 +416,8 @@ export default function CampaignComposer({ onNavigate }) {
       accent_type: selectedFestival,
       accent_image_url: resolvedAccentUrl,
       sign_off_name: graphicFlyer.sign_off_name || '',
-      buttons_title: 'এই পত্রটি আপনার পছন্দের ভাষায় পড়ুন',
-      buttons: includeLanguages ? (graphicFlyer.buttons?.length > 0 ? graphicFlyer.buttons : DIWALI_LANGUAGES) : [],
+      buttons_title: '',
+      buttons: [],
       footer_cards: [],
       social_links: includeSocialLinks ? {
         enabled: true,
@@ -1285,8 +1249,8 @@ export default function CampaignComposer({ onNavigate }) {
                 )}
               </div>
 
-              {/* Sign-off & Language Options */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-red-200/50">
+              {/* Sign-off Option */}
+              <div className="pt-2 border-t border-red-200/50">
                 <div className="space-y-2">
                   <label className="block text-xs font-bold text-slate-700">
                     Sign-off / Signature Text (Optional)
@@ -1298,50 +1262,6 @@ export default function CampaignComposer({ onNavigate }) {
                     className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-red-500/20 font-sans"
                   />
                   <p className="text-[11px] text-slate-400">Appears at the bottom of the letter in golden accent.</p>
-                </div>
-
-                <div className="space-y-2">
-                  <label className="block text-xs font-bold text-slate-700">
-                    Multi-Language Translation Switcher
-                  </label>
-                  <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-2xs space-y-2.5">
-                    <label className="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={includeLanguages}
-                        onChange={(e) => setIncludeLanguages(e.target.checked)}
-                        className="w-4 h-4 rounded text-red-600 border-slate-300 focus:ring-red-500 mt-0.5"
-                      />
-                      <div>
-                        <span className="font-bold text-slate-800 block">🌐 Multi-Language Switcher Pills (End-to-End)</span>
-                        <span className="text-[11px] text-slate-500">
-                          Recipients can click any language pill in their email to view the letter translated into that language!
-                        </span>
-                      </div>
-                    </label>
-
-                    {includeLanguages && (
-                      <div className="pt-2 border-t border-slate-100 space-y-2">
-                        <div className="flex flex-wrap gap-1">
-                          {[
-                            'English', 'বাংলা', 'हिन्दी', 'ગુજરાતી', 'ଓଡ଼ିଆ',
-                            'ਪੰਜਾਬੀ', 'தமிழ்', 'मराठी', 'తెలుగు', 'മലയാളം',
-                            'অসমীয়া', 'ಕನ್ನಡ', 'اردو', 'নেপালী'
-                          ].map((lang) => (
-                            <span
-                              key={lang}
-                              className="px-2 py-0.5 bg-slate-100 text-slate-700 rounded-md text-[10px] font-semibold border border-slate-200"
-                            >
-                              {lang}
-                            </span>
-                          ))}
-                        </div>
-                        <p className="text-[10px] text-emerald-700 font-medium">
-                          ✓ Automated cloud translation enabled. Click any language in Visual Preview to test!
-                        </p>
-                      </div>
-                    )}
-                  </div>
                 </div>
               </div>
 

@@ -9,7 +9,6 @@ from app.services.resend_service import process_campaign_blast
 from app.services.template_builder import render_email_html, prepare_flyer_and_assets
 from app.services.translation_service import (
     translate_campaign_content,
-    DEFAULT_BUTTONS_TITLE,
     DEFAULT_SOCIAL_TITLE,
     has_bengali_script,
 )
@@ -188,7 +187,6 @@ async def preview_campaign_html(payload: dict):
     is_native_bn = target_lang == "bn" and (has_bengali_script(body_markdown) or has_bengali_script(subject))
     if target_lang and target_lang not in ["auto", "original"] and not is_native_bn:
         sign_off = flyer.sign_off_name if flyer else ""
-        orig_buttons_title = (flyer.buttons_title if flyer else None) or DEFAULT_BUTTONS_TITLE
         orig_social_title = (
             (flyer.social_links.title if (flyer and flyer.social_links) else None)
             or DEFAULT_SOCIAL_TITLE
@@ -198,7 +196,6 @@ async def preview_campaign_html(payload: dict):
             body_markdown=body_markdown,
             sign_off_name=sign_off,
             target_lang=target_lang,
-            buttons_title=orig_buttons_title,
             social_title=orig_social_title,
         )
         active_subject = trans_res["subject"]
@@ -206,8 +203,6 @@ async def preview_campaign_html(payload: dict):
         if flyer:
             if trans_res.get("sign_off_name"):
                 flyer.sign_off_name = trans_res["sign_off_name"]
-            if trans_res.get("buttons_title"):
-                flyer.buttons_title = trans_res["buttons_title"]
             if flyer.social_links and trans_res.get("social_title"):
                 flyer.social_links.title = trans_res["social_title"]
 
