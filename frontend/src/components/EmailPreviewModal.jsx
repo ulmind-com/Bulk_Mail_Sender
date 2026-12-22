@@ -253,7 +253,7 @@ export default function EmailPreviewModal({ isOpen, onClose, html, subject, grap
         <div className="flex-1 bg-slate-100 p-4 sm:p-6 overflow-y-auto flex justify-center items-start">
           <div
             className={`transition-all duration-300 bg-white rounded-xl shadow-lg border border-slate-200/80 overflow-hidden ${
-              device === 'mobile' ? 'w-[375px] min-h-[600px]' : 'w-full max-w-[650px] min-h-[500px]'
+              device === 'mobile' ? 'w-full max-w-[375px] min-h-[600px]' : 'w-full max-w-[650px] min-h-[500px]'
             }`}
           >
             <iframe

@@ -187,6 +187,11 @@ def build_reader_page_wrapper(
             padding: 20px 12px 60px 12px;
             margin: 0 auto;
         }}
+        @media (max-width: 600px) {{
+            .reader-content {{
+                padding: 12px 6px 40px 6px;
+            }}
+        }}
         
         @media print {{
             .top-nav-bar {{ display: none; }}

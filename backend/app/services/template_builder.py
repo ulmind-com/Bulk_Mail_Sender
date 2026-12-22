@@ -371,6 +371,8 @@ def render_email_html(
             if os.path.isabs(str(b_src)):
                 rel = str(b_src).replace("\\", "/").split("uploads/")[-1]
                 b_src = f"/uploads/{rel}"
+            if str(b_src).startswith("/") and public_base_url:
+                b_src = f"{public_base_url}{b_src}"
                 
         b_url = html.escape(str(b_src))
         hero_banner_html = f"""
@@ -406,6 +408,8 @@ def render_email_html(
             if os.path.isabs(str(acc_src)):
                 rel = str(acc_src).replace("\\", "/").split("uploads/")[-1]
                 acc_src = f"/uploads/{rel}"
+            if str(acc_src).startswith("/") and public_base_url:
+                acc_src = f"{public_base_url}{acc_src}"
                 
         acc_url = html.escape(str(acc_src))
         
@@ -430,8 +434,8 @@ def render_email_html(
             acc_alt = "Custom Festive Accent"
             
         accent_html = f"""
-        <div style="text-align: center; margin: 32px 0 24px 0;">
-            <img src="{acc_url}" alt="{acc_alt}" width="{acc_width}" style="display: inline-block; max-width: {acc_width}px; width: 100%; height: auto; border: 0; outline: none;" />
+        <div style="text-align: center; margin: 28px 0 22px 0;">
+            <img src="{acc_url}" alt="{acc_alt}" width="{acc_width}" class="email-accent-img" style="display: inline-block; max-width: {acc_width}px; width: 100%; height: auto; border: 0; outline: none;" />
         </div>
         """
         
@@ -484,28 +488,47 @@ def render_email_html(
                 p_src = cid_map.get(p_img) or cid_map.get(resolve_local_image_path(p_img))
             if not p_src:
                 p_src = p_img
+                if os.path.isabs(str(p_src)):
+                    rel = str(p_src).replace("\\", "/").split("uploads/")[-1]
+                    p_src = f"/uploads/{rel}"
+                if str(p_src).startswith("/") and public_base_url:
+                    p_src = f"{public_base_url}{p_src}"
                 
             icon_src = html.escape(str(p_src))
             href_url = html.escape(clean_url)
             lbl_escaped = html.escape(p_label)
             
             social_items.append(f"""
-            <a href="{href_url}" target="_blank" style="display: inline-block; background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.28); border-radius: 8px; padding: 7px 14px; text-decoration: none; color: #ffffff; font-size: 13px; font-weight: 600; margin: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.15); vertical-align: middle;">
-                <img src="{icon_src}" alt="{lbl_escaped}" width="16" height="16" style="display: inline-block; vertical-align: -2px; margin-right: 7px; border: 0;" />
-                <span style="color: #ffffff; font-size: 13px; font-weight: 600; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">{lbl_escaped}</span>
-            </a>
+            <!--[if mso]><td style="padding: 4px;"><![endif]-->
+            <div class="social-btn-item" style="display: inline-block; vertical-align: middle; margin: 5px; max-width: 100%;">
+                <a href="{href_url}" target="_blank" class="social-btn-link" style="display: inline-block; background-color: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.28); border-radius: 10px; padding: 9px 15px; text-decoration: none; color: #ffffff; font-size: 13px; font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.15); box-sizing: border-box;">
+                    <table role="presentation" border="0" cellpadding="0" cellspacing="0" align="center" class="social-btn-table" style="margin: 0 auto; border-collapse: collapse;">
+                        <tr>
+                            <td width="22" height="16" valign="middle" style="width: 22px; min-width: 22px; max-width: 22px; height: 16px; max-height: 16px; padding: 0 6px 0 0; line-height: 16px; font-size: 0; overflow: hidden;">
+                                <img src="{icon_src}" alt="" width="16" height="16" style="display: block; width: 16px !important; height: 16px !important; min-width: 16px !important; max-width: 16px !important; max-height: 16px !important; border: 0; outline: none; margin: 0; padding: 0;" />
+                            </td>
+                            <td valign="middle" style="color: #ffffff; font-size: 13px; font-weight: 600; line-height: 18px; white-space: nowrap; text-align: left; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+                                {lbl_escaped}
+                            </td>
+                        </tr>
+                    </table>
+                </a>
+            </div>
+            <!--[if mso]></td><![endif]-->
             """)
             
         if social_items:
             title_text = html.escape(getattr(sl, "title", "আমাদের সাথে যুক্ত থাকুন") or "আমাদের সাথে যুক্ত থাকুন")
             social_links_html = f"""
-            <div style="margin: 28px 0 16px 0; padding-top: 22px; border-top: 1px solid rgba(255,255,255,0.18); text-align: center;">
-                <div style="font-size: 13px; font-weight: 700; color: #fef08a; margin-bottom: 12px; letter-spacing: 0.5px; text-transform: uppercase; font-family: 'Hind Siliguri', 'Segoe UI', sans-serif;">
+            <div class="social-links-section" style="margin: 28px 0 12px 0; padding-top: 22px; border-top: 1px solid rgba(255,255,255,0.18); text-align: center;">
+                <div style="font-size: 13px; font-weight: 700; color: #fef08a; margin-bottom: 14px; letter-spacing: 0.5px; text-transform: uppercase; font-family: 'Hind Siliguri', 'Segoe UI', sans-serif;">
                     {title_text}
                 </div>
-                <div style="text-align: center; line-height: 2.2;">
+                <!--[if mso]><table role="presentation" border="0" cellpadding="0" cellspacing="0" align="center"><tr><![endif]-->
+                <div class="social-links-grid" style="text-align: center; font-size: 0; line-height: 1;">
                     {"".join(social_items)}
                 </div>
+                <!--[if mso]></tr></table><![endif]-->
             </div>
             """
 
@@ -598,22 +621,34 @@ def render_email_html(
         table, td {{ mso-table-lspace: 0pt; mso-table-rspace: 0pt; }}
         img {{ -ms-interpolation-mode: bicubic; border: 0; outline: none; text-decoration: none; }}
         body {{ margin: 0; padding: 0; width: 100% !important; background-color: #f1f5f9; font-family: 'Hind Siliguri', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }}
+        @media only screen and (max-width: 600px) {{
+            .email-outer-body {{ padding: 10px 6px !important; }}
+            .email-container {{ width: 100% !important; max-width: 100% !important; border-radius: 12px !important; }}
+            .email-body-td {{ padding: 22px 16px 26px 16px !important; }}
+            .email-greeting {{ font-size: 18px !important; line-height: 1.4 !important; }}
+            .email-accent-img {{ max-width: 185px !important; }}
+            .social-links-section {{ margin: 22px 0 10px 0 !important; padding-top: 18px !important; }}
+            .social-links-grid {{ width: 100% !important; }}
+            .social-btn-item {{ display: block !important; width: 100% !important; max-width: 100% !important; margin: 0 0 10px 0 !important; }}
+            .social-btn-link {{ display: block !important; width: 100% !important; padding: 11px 16px !important; box-sizing: border-box !important; }}
+            .social-btn-table {{ margin: 0 auto !important; }}
+        }}
     </style>
 </head>
-<body style="margin: 0; padding: 24px 8px; background-color: #f1f5f9; color: #334155;">
+<body class="email-outer-body" style="margin: 0; padding: 20px 8px; background-color: #f1f5f9; color: #334155;">
     <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
         <tr>
             <td align="center">
                 <!-- MAIN FESTIVE CONTAINER (2nd PDF THEME) -->
-                <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 620px; background-color: {bg_color}; border-radius: 14px; overflow: hidden; box-shadow: 0 12px 30px -5px rgba(0, 0, 0, 0.25); border: 1px solid rgba(0,0,0,0.15);">
+                <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" class="email-container" style="max-width: 620px; background-color: {bg_color}; border-radius: 14px; overflow: hidden; box-shadow: 0 12px 30px -5px rgba(0, 0, 0, 0.25); border: 1px solid rgba(0,0,0,0.15);">
                     
                     <!-- HERO BANNER -->
                     {hero_banner_html}
                     
                     <!-- BODY CONTENT -->
                     <tr>
-                        <td style="padding: 32px 36px 36px 36px; background-color: {bg_color};">
-                            {f'<h2 style="margin: 0 0 18px 0; font-size: 20px; font-weight: 700; color: #ffffff; font-family: \'Hind Siliguri\', \'Segoe UI\', sans-serif;">{greeting_line}</h2>' if greeting_line else ''}
+                        <td class="email-body-td" style="padding: 30px 28px 32px 28px; background-color: {bg_color};">
+                            {f'<h2 class="email-greeting" style="margin: 0 0 18px 0; font-size: 20px; font-weight: 700; color: #ffffff; font-family: \'Hind Siliguri\', \'Segoe UI\', sans-serif;">{greeting_line}</h2>' if greeting_line else ''}
                             
                             <!-- Paragraphs -->
                             {body_html}

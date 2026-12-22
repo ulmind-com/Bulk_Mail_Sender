@@ -1431,13 +1431,13 @@ export default function CampaignComposer({ onNavigate }) {
                         <div className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
                           {socialLinks.title || 'আমাদের সাথে যুক্ত থাকুন'}
                         </div>
-                        <div className="flex flex-wrap items-center justify-center gap-2">
+                        <div className="w-full flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-center gap-2">
                           {socialLinks.links.filter(l => l.url && l.url.trim()).map((l, i) => {
                             const pDef = AVAILABLE_PLATFORMS.find(p => p.id === l.platform) || AVAILABLE_PLATFORMS[0];
                             return (
                               <span
                                 key={l.id || i}
-                                className="inline-flex items-center gap-1.5 px-3 py-1 bg-white/15 border border-white/25 rounded-md text-white text-xs font-semibold shadow-xs"
+                                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 bg-white/15 border border-white/25 rounded-lg text-white text-xs font-semibold shadow-xs"
                               >
                                 <span>{pDef.icon}</span>
                                 <span>{l.label || pDef.label}</span>
